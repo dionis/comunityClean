@@ -13,6 +13,7 @@ app.use(cors({
     'Access-Control-Allow-Origin':'*'
 }))
 
+app.use(express.json());
 app.use(indexRoutes);
 app.use(morgan("dev"));
 app.use(compression())

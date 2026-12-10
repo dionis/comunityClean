@@ -55,7 +55,7 @@ users.post("/api/v1/users/login", loginRule, async (req, res) => {
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const validUser = await prisma.user.findOne({ email: req.body.email });
+    const validUser = await prisma.user.findUnique({ where: { email: req.body.email} });
     if (!validUser) {
       return res.status(400).json({ error: "El nombre de usuario no existe" });
     }

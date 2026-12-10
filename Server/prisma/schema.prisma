@@ -1,4 +1,4 @@
-// This is your Prisma schema file,
+// This is your Prisma schema file for ComunityClean 2.0
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
@@ -10,34 +10,77 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id          Int       @id @default(autoincrement())
-  name        String?
-  last_name   String?
-  email       String    @unique
-  username    String
-  password    String
-  ci          String
-  phoneNumber Int
-  rolNum      Int       
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  Request     Request[]
-  Worker      Worker[]
+// === ENUMS para la versión 2.0 ===
+enum Role {
+  CIUDADANO
+  INSTITUCION
+  ADMIN
 }
 
+enum ReportStatus {
+  PENDIENTE
+  EN_GESTION
+  ATENDIDO
+  RECHAZADO
+}
+
+enum Priority {
+  BAJA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+enum ContainerState {
+  NORMAL
+  LLENO
+  DESBORDADO
+  SIN_SERVICIO
+}
+
+// === MODELO User (modificado) ===
+model User {
+  id            Int       @id @default(autoincrement())
+  name          String?
+  last_name     String?
+  email         String    @unique
+  username      String    @unique
+  password      String
+  ci            String
+  phoneNumber   Int
+  rolNum        Int
+  role          Role      @default(CIUDADANO)
+  institutionId Int?
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  zoneId        Int?
+  zone          Zone?     @relation(fields: [zoneId], references: [id])
+  reports       Request[]
+  workers       Worker[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// === MODELO Request (modificado - ahora es "Reporte") ===
 model Request {
-  id            Int      @id @default(autoincrement())
-  user          User     @relation(fields: [userId], references: [id])
-  userId        Int
+  id            Int          @id @default(autoincrement())
+  user          User?         @relation(fields: [userId], references: [id])
+  userId        Int?
   amountGarbage Int
-  stat          Boolean  @default(false)
+  stat          Boolean      @default(false)
   image_url     String?
   locations     String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  zoneId        Int
+  zone          Zone         @relation(fields: [zoneId], references: [id])
+  status        ReportStatus @default(PENDIENTE)
+  priority      Priority     @default(MEDIA)
+  latitude      Float?
+  longitude     Float?
+  aiDetected    Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 }
 
+// === MODELO Group (mantener) ===
 model Group {
   gNumber   Int      @unique
   medium    String
@@ -46,12 +89,62 @@ model Group {
   updatedAt DateTime @updatedAt
 }
 
+// === MODELO Worker (mantener) ===
 model Worker {
   id        Int      @id @default(autoincrement())
   user      User     @relation(fields: [userId], references: [id])
   userId    Int
   isBoss    Boolean
   gNumber   Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// === MODELOS NUEVOS para la versión 2.0 ===
+
+model Institution {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String   // "Servicios Comunales" | "Poder Popular" | "CDR"
+  users     User[]
+  zones     Zone[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Zone {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  name          String
+  description   String?
+  institutionId Int
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  schedules     Schedule[]
+  reports       Request[]
+  alerts        Alert[]
+  users         User[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Schedule {
+  id             Int            @id @default(autoincrement())
+  zoneId         Int
+  zone           Zone           @relation(fields: [zoneId], references: [id])
+  dayOfWeek      String         // "Lunes", "Martes", "Miércoles"...
+  time           String         // "07:30"
+  containerState ContainerState @default(NORMAL)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Alert {
+  id        Int      @id @default(autoincrement())
+  zoneId    Int
+  zone      Zone     @relation(fields: [zoneId], references: [id])
+  message   String
+  type      String   // "sanitario" | "cambio_horario" | "urgente"
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
