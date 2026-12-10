@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComunityClean 2.0 - Consulta Ciudadana</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #f0f7f4; color: #1a3c34; padding: 16px; max-width: 600px; margin: 0 auto; }
+  header { background: #2d6a4f; color: white; padding: 20px; border-radius: 12px; margin-bottom: 16px; }
+  header h1 { font-size: 1.4rem; }
+  header p { font-size: .85rem; opacity: .9; margin-top: 4px; }
+  .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .card h2 { font-size: 1.1rem; color: #2d6a4f; margin-bottom: 8px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: bold; }
+  .badge.normal { background: #d8f3dc; color: #1b4332; }
+  .badge.alerta { background: #ffe5e5; color: #c1121f; }
+  .badge.pendiente { background: #fff3cd; color: #7a5c00; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td { padding: 8px 4px; border-bottom: 1px solid #eee; font-size: .9rem; }
+  .alert-box { background: #fff0f0; border-left: 4px solid #e63946; padding: 12px; border-radius: 8px; margin-top: 8px; font-size: .9rem; }
+  button { background: #2d6a4f; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; width: 100%; margin-top: 8px; }
+  button:disabled { background: #95a5a6; }
+  #resultado { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: .9rem; }
+  .ok { background: #d8f3dc; color: #1b4332; display: block !important; }
+  .error { background: #ffe5e5; color: #c1121f; display: block !important; }
+  .footer { text-align: center; font-size: .75rem; color: #6c757d; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♻️ ComunityClean 2.0</h1>
+  <p>Consulta ciudadana — sin necesidad de crear cuenta</p>
+</header>
+
+<div class="card" id="zona-info">
+  <p>Cargando información de la zona...</p>
+</div>
+
+<div class="card">
+  <h2>📸 Reportar acumulación (caso Mariela)</h2>
+  <p style="font-size:.85rem; color:#555; margin-bottom:4px;">
+    Contenedor desbordado en calle Heredia, Los Hoyos, Santiago de Cuba
+  </p>
+  <button id="btn-reportar">Reportar con foto y ubicación</button>
+  <div id="resultado"></div>
+</div>
+
+<div class="card" id="lista-reportes" style="display:none;">
+  <h2>📋 Reportes de la zona (vista institución)</h2>
+  <div id="reportes-body"></div>
+</div>
+
+<div class="footer">Prototipo CIENES FITIB 2026 · Universidad de Oriente · FITIB</div>
+
+<script>
+const API = "http://localhost:8000/api/v1";
+
+// 1. Consulta pública de la zona (sin cuenta)
+async function cargarZona() {
+  try {
+    const r = await fetch(`${API}/zones/Z01`);
+    const z = await r.json();
+    if (z.error) throw new Error(z.error);
+
+    let horarios = z.schedules.map(s =>
+      `<tr><td>🗓️ ${s.dayOfWeek}</td><td>⏰ ${s.time}</td>
+       <td><span class="badge normal">${s.containerState}</span></td></tr>`
+    ).join("");
+
+    let alertas = z.alerts.map(a =>
+      `<div class="alert-box">⚠️ <b>Alerta sanitaria:</b> ${a.message}</div>`
+    ).join("");
+
+    document.getElementById("zona-info").innerHTML = `
+      <h2>📍 ${z.name}</h2>
+      <p style="font-size:.85rem;color:#555;margin-bottom:8px;">${z.description}</p>
+      <p><b>Institución:</b> ${z.institution.name}</p>
+      <table>${horarios}</table>
+      ${alertas}
+      <p style="font-size:.75rem;color:#888;margin-top:8px;">
+        Última actualización: ${new Date(z.updatedAt).toLocaleString("es-CU")}</p>`;
+  } catch (e) {
+    document.getElementById("zona-info").innerHTML =
+      `<p style="color:#c1121f;">❌ No se pudo cargar la zona. ¿El servidor está corriendo en :8000?</p>`;
+  }
+}
+
+// 2. Botón de reporte (como Mariela desde su móvil)
+document.getElementById("btn-reportar").addEventListener("click", async () => {
+  const btn = document.getElementById("btn-reportar");
+  const res = document.getElementById("resultado");
+  btn.disabled = true; btn.textContent = "Enviando reporte...";
+
+  try {
+    const r = await fetch(`${API}/reports`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        zoneCode: "Z01",
+        description: "Contenedor desbordado en la calle Heredia, hay moscas y riesgo de dengue",
+        image_url: "https://ejemplo.cu/foto-santiago.jpg",
+        locations: "Calle Heredia y San Basilio, Los Hoyos, Santiago de Cuba",
+        latitude: 20.0169, longitude: -75.8233, amountGarbage: 5
+      })
+    });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+
+    res.className = "ok";
+    res.innerHTML = `✅ <b>Reporte recibido</b> — Estado: <span class="badge pendiente">${data.status}</span>
+      Prioridad: <b>${data.priority}</b> · ID: ${data.id}<br>
+      "Su reporte fue enviado a Servicios Comunales Santiago de Cuba"`;
+
+    // Mostrar la vista de institución
+    const rl = await fetch(`${API}/reports/Z01`);
+    const list = await rl.json();
+    document.getElementById("lista-reportes").style.display = "block";
+    document.getElementById("reportes-body").innerHTML = list.map(rp => `
+      <div style="border-bottom:1px solid #eee; padding:8px 0;">
+        <b>${rp.locations ? rp.locations.split("|")[0] : "Reporte"}</b><br>
+        <span class="badge pendiente">${rp.status}</span>
+        <span class="badge alerta">📍 ${rp.latitude}, ${rp.longitude}</span>
+        <span style="font-size:.75rem;color:#888;"> · ${new Date(rp.createdAt).toLocaleString("es-CU")}</span>
+      </div>`).join("");
+  } catch (e) {
+    res.className = "error";
+    res.innerHTML = `❌ Error: ${e.message}`;
+  }
+  btn.textContent = "Reportar con foto y ubicación";
+});
+
+cargarZona();
+</script>
+</body>
+</html>
