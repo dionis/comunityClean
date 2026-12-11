@@ -56,6 +56,8 @@ model User {
   zone          Zone?     @relation(fields: [zoneId], references: [id])
   reports       Request[]
   workers       Worker[]
+  reportesReciclaje ReporteReciclaje[]
+  puntos        PuntosCiudadano?     
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
@@ -123,6 +125,7 @@ model Zone {
   reports       Request[]
   alerts        Alert[]
   users         User[]
+  mipymes       MIPYME[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -147,4 +150,62 @@ model Alert {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+// ============================================
+// MÓDULO ECORUTA - Residuos Valorizables
+// ============================================
+
+model MIPYME {
+  id                 Int                @id @default(autoincrement())
+  nombre             String
+  tipo_negocio       String             // "recicladora" | "acopio" | "compra"
+  direccion          String
+  latitude           Float?
+  longitude          Float?
+  zonaId             Int?
+  zona               Zone?              @relation(fields: [zonaId], references: [id])
+  horario_atencion   String?
+  capacidad_maxima_kg Float?
+  contacto           String?
+  acepta             MipymeResiduo[]
+  reportes           ReporteReciclaje[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model MipymeResiduo {
+  id             Int      @id @default(autoincrement())
+  mipymeId       Int
+  mipyme         MIPYME   @relation(fields: [mipymeId], references: [id])
+  tipo_residuo   String   // "plastico" | "vidrio" | "metal" | "carton" | "aluminio"
+  precio_por_kg  Float?
+  acepta         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}
+
+model ReporteReciclaje {
+  id                   Int       @id @default(autoincrement())
+  ciudadanoId          Int?
+  ciudadano            User?     @relation(fields: [ciudadanoId], references: [id])
+  foto_url             String?
+  ubicacion            String?
+  latitude             Float?
+  longitude            Float?
+  residuos_detectados  String?
+  mipymeDestinoId      Int?
+  mipymeDestino        MIPYME?   @relation(fields: [mipymeDestinoId], references: [id])
+  estado               String    @default("pendiente")
+  puntos_ganados       Int       @default(0)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model PuntosCiudadano {
+  id                 Int      @id @default(autoincrement())
+  ciudadanoId        Int      @unique
+  ciudadano          User     @relation(fields: [ciudadanoId], references: [id])
+  puntos_acumulados  Int      @default(0)
+  nivel              String   @default("inicial")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }

@@ -7,9 +7,11 @@ import sessionRoutes from 'app/views/sessions/SessionRoutes';
 import ZonaConsulta from 'app/views/public/ZonaConsulta';   // ← NUEVO
 import { Navigate } from 'react-router-dom';
 import MatxLayout from './components/MatxLayout/MatxLayout';
+import Reciclar from 'app/views/public/Reciclar';
 
 const routes = [
   { path: '/consulta', element: <ZonaConsulta /> },   // ← NUEVO: ruta pública, sin login
+  { path: '/reciclar', element: <Reciclar />},
   {
     element: (
       <AuthGuard>

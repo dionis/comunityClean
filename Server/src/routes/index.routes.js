@@ -9,6 +9,7 @@ import workers from "./worker.routes";
 import payment from './payment.routes';
 import zones from "./zone.routes";
 import reports from "./report.routes";
+import mipymes from "./mipyme.routes";
 
 const router = Router();
 router.use(cRequests);
@@ -21,5 +22,6 @@ router.use(stats);
 router.use(workers);
 router.use(zones);
 router.use(reports);
+router.use(mipymes);
 
 export default router;
