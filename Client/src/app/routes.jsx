@@ -4,10 +4,12 @@ import dashboardRoutes from 'app/views/dashboard/DashboardRoutes';
 import materialRoutes from 'app/views/material-kit/MaterialRoutes';
 import NotFound from 'app/views/sessions/NotFound';
 import sessionRoutes from 'app/views/sessions/SessionRoutes';
+import ZonaConsulta from 'app/views/public/ZonaConsulta';   // ← NUEVO
 import { Navigate } from 'react-router-dom';
 import MatxLayout from './components/MatxLayout/MatxLayout';
 
 const routes = [
+  { path: '/consulta', element: <ZonaConsulta /> },   // ← NUEVO: ruta pública, sin login
   {
     element: (
       <AuthGuard>
