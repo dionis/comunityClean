@@ -21,11 +21,16 @@ users.post("/api/v1/users/register", async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
-    let { name, last_name, email, username, password, ci, rolNum, phoneNumber } =
-      req.body;
+
+    let { name, last_name, email, username, password, ci, rolNum, phoneNumber } = req.body;
+
+    // Convertir rolNum a role enum
+    let role = 'CIUDADANO';
+    if (rolNum === 2 || rolNum === '2') role = 'INSTITUCION';
+    if (rolNum === 3 || rolNum === '3') role = 'ADMIN';
 
     const salt = await bcrypt.genSalt(10);
-    password = await bcrypt.hash(password, salt);
+    const hashedPassword = await bcrypt.hash(password, salt);
 
     const userSaved = await prisma.user.create({
       data: {
@@ -33,45 +38,65 @@ users.post("/api/v1/users/register", async (req, res) => {
         last_name,
         email,
         username,
-        password,
+        password: hashedPassword,
         ci,
-        rolNum,
-        phoneNumber,
+        phoneNumber: parseInt(phoneNumber) || 0,
+        rolNum: parseInt(rolNum) || 1,
+        role: role,  // ← ESTO ES LO QUE FALTABA
       },
     });
 
-    res.status(200).json(userSaved);
+    res.status(200).json({
+      id: userSaved.id,
+      name: userSaved.name,
+      last_name: userSaved.last_name,
+      email: userSaved.email,
+      username: userSaved.username,
+      role: userSaved.role,
+      rolNum: userSaved.rolNum,
+    });
   } catch (error) {
-    console.log(error);
-    res.status(400).json(error);
+    console.log("ERROR REGISTRO:", error);
+    res.status(400).json({ error: error.message || "Error al registrar" });
   }
 });
 
 // Login del usuario
-users.post("/api/v1/users/login", loginRule, async (req, res) => {
+// Login del usuario (versión robusta)
+users.post("/api/v1/users/login", async (req, res) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email y contraseña son requeridos" });
     }
 
-    const validUser = await prisma.user.findUnique({ where: { email: req.body.email} });
+    const validUser = await prisma.user.findUnique({ where: { email } });
     if (!validUser) {
-      return res.status(400).json({ error: "El nombre de usuario no existe" });
+      return res.status(400).json({ error: "El usuario no existe" });
     }
 
-    const validPassword = await bcrypt.compare(
-      req.body.password,
-      validUser.password
-    );
+    const validPassword = await bcrypt.compare(password, validUser.password);
     if (!validPassword) {
       return res.status(400).json({ error: "La contraseña es incorrecta" });
     }
 
-    res.status(200).json({ message: "Login exitoso, Bienvenido" });
+    res.status(200).json({
+      message: "Login exitoso, Bienvenido",
+      user: {
+        id: validUser.id,
+        name: validUser.name,
+        last_name: validUser.last_name,
+        email: validUser.email,
+        username: validUser.username,
+        role: validUser.role,
+        rolNum: validUser.rolNum,
+      },
+      token: "demo-token-" + validUser.id,
+    });
   } catch (error) {
-    console.log(error);
-    res.status(400).json({ error });
+    console.log("ERROR LOGIN:", error);
+    res.status(500).json({ error: "Error interno del servidor" });
   }
 });
 

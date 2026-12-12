@@ -1,16 +1,13 @@
 import { Avatar, Hidden, Icon, IconButton, MenuItem, useMediaQuery } from '@mui/material';
 import { Box, styled, useTheme } from '@mui/system';
-import { MatxMenu, MatxSearchBox } from 'app/components';
+import { MatxMenu } from 'app/components';
 import { themeShadows } from 'app/components/MatxTheme/themeColors';
-import { NotificationProvider } from 'app/contexts/NotificationContext';
 import useAuth from 'app/hooks/useAuth';
 import useSettings from 'app/hooks/useSettings';
 import { topBarHeight } from 'app/utils/constant';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Span } from '../../../components/Typography';
-import NotificationBar from '../../NotificationBar/NotificationBar';
-import ShoppingCart from '../../ShoppingCart';
 
 const StyledIconButton = styled(IconButton)(({ theme }) => ({
   color: theme.palette.text.primary,
@@ -65,11 +62,6 @@ const StyledItem = styled(MenuItem)(({ theme }) => ({
   '& span': { marginRight: '10px', color: theme.palette.text.primary },
 }));
 
-const IconBox = styled('div')(({ theme }) => ({
-  display: 'inherit',
-  [theme.breakpoints.down('md')]: { display: 'none !important' },
-}));
-
 const Layout1Topbar = () => {
   const theme = useTheme();
   const { settings, updateSettings } = useSettings();
@@ -93,6 +85,14 @@ const Layout1Topbar = () => {
     updateSidebarMode({ mode });
   };
 
+  // Obtener nombre del usuario real
+  const nombreUsuario = user?.name
+    ? `${user.name} ${user.last_name || ''}`.trim()
+    : 'Usuario';
+
+  // Generar avatar con inicial
+  const inicial = nombreUsuario.charAt(0).toUpperCase();
+
   return (
     <TopbarRoot>
       <TopbarContainer>
@@ -100,40 +100,26 @@ const Layout1Topbar = () => {
           <StyledIconButton onClick={handleSidebarToggle}>
             <Icon>menu</Icon>
           </StyledIconButton>
-
-          {/* <IconBox>
-            <StyledIconButton>
-              <Icon>mail_outline</Icon>
-            </StyledIconButton>
-
-            <StyledIconButton>
-              <Icon>web_asset</Icon>
-            </StyledIconButton>
-
-            <StyledIconButton>
-              <Icon>star_outline</Icon>
-            </StyledIconButton>
-          </IconBox> */}
         </Box>
 
         <Box display="flex" alignItems="center">
-          {/* <MatxSearchBox /> */}
-
-          {/* <NotificationProvider>
-            <NotificationBar />
-          </NotificationProvider> */}
-
-          {/* <ShoppingCart /> */}
-
           <MatxMenu
             menuButton={
               <UserMenu>
                 <Hidden xsDown>
                   <Span>
-                    Hola <strong>Pedro Dominguez Bonilla</strong>
+                    Hola <strong>{nombreUsuario}</strong>
                   </Span>
                 </Hidden>
-                <Avatar src='/assets/photo.jpg' sx={{ cursor: 'pointer' }} />
+                <Avatar
+                  sx={{
+                    cursor: 'pointer',
+                    bgcolor: '#2d6a4f',
+                    fontWeight: 700,
+                  }}
+                >
+                  {inicial}
+                </Avatar>
               </UserMenu>
             }
           >
@@ -144,17 +130,19 @@ const Layout1Topbar = () => {
               </Link>
             </StyledItem>
 
-            {/* <StyledItem>
-              <Link to="/page-layouts/user-profile">
-                <Icon> person </Icon>
-                <Span> Profile </Span>
+            <StyledItem>
+              <Link to="/consulta">
+                <Icon> search </Icon>
+                <Span> Consulta pública </Span>
               </Link>
             </StyledItem>
 
             <StyledItem>
-              <Icon> settings </Icon>
-              <Span> Settings </Span>
-            </StyledItem> */}
+              <Link to="/reciclar">
+                <Icon> recycling </Icon>
+                <Span> EcoRuta </Span>
+              </Link>
+            </StyledItem>
 
             <StyledItem onClick={logout}>
               <Icon> power_settings_new </Icon>

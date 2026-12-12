@@ -1,122 +1,221 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Container, Typography, Card, CardContent, Table, TableBody,
-  TableCell, TableRow, Chip, Box, CircularProgress, Button,
+  Container, Typography, Card, CardContent, Chip, Box,
+  CircularProgress, Button,
 } from '@material-ui/core';
+import { makeStyles } from '@material-ui/core/styles';
 
 const API = 'http://localhost:8000/api/v1';
 
+const useStyles = makeStyles((theme) => ({
+  hero: {
+    background: 'linear-gradient(135deg, #2d6a4f 0%, #40916c 50%, #52b788 100%)',
+    color: 'white',
+    padding: theme.spacing(8, 4),
+    textAlign: 'center',
+    marginBottom: theme.spacing(4),
+  },
+  heroTitle: {
+    fontSize: '3rem',
+    fontWeight: 800,
+    marginBottom: theme.spacing(2),
+  },
+  heroSubtitle: {
+    fontSize: '1.25rem',
+    opacity: 0.95,
+  },
+  zoneCard: {
+    borderRadius: 16,
+    boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+    border: '1px solid #e8f5e9',
+    marginBottom: theme.spacing(3),
+  },
+  zoneHeader: {
+    background: 'linear-gradient(135deg, #f1f8e9 0%, #e8f5e9 100%)',
+    padding: theme.spacing(3),
+  },
+  scheduleRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: theme.spacing(1.5, 0),
+    borderBottom: '1px solid #f0f0f0',
+  },
+  alertBox: {
+    background: 'linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%)',
+    borderLeft: '5px solid #e65100',
+    borderRadius: 12,
+    padding: theme.spacing(2.5),
+    margin: theme.spacing(3, 0),
+  },
+  reportSection: {
+    background: 'linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%)',
+    borderRadius: 16,
+    padding: theme.spacing(4),
+    textAlign: 'center',
+    marginTop: theme.spacing(4),
+  },
+  reportButton: {
+    background: 'linear-gradient(135deg, #1565c0 0%, #1976d2 100%)',
+    color: 'white',
+    padding: theme.spacing(1.5, 4),
+    fontSize: '1rem',
+    fontWeight: 700,
+    borderRadius: 30,
+    textTransform: 'none',
+    boxShadow: '0 4px 14px rgba(21, 101, 192, 0.4)',
+    '&:hover': {
+      background: 'linear-gradient(135deg, #0d47a1 0%, #1565c0 100%)',
+    },
+  },
+  chipNormal: {
+    background: '#2d6a4f',
+    color: 'white',
+    fontWeight: 700,
+  },
+  footer: {
+    marginTop: theme.spacing(6),
+    padding: theme.spacing(4),
+    textAlign: 'center',
+    color: '#666',
+    borderTop: '1px solid #eee',
+  },
+}));
+
 export default function ZonaConsulta() {
+  const classes = useStyles();
   const [zona, setZona] = useState(null);
-  const [reportes, setReportes] = useState([]);
+  const [horarios, setHorarios] = useState([]);
+  const [alertas] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [msg, setMsg] = useState('');
 
-  const cargar = async () => {
-    setLoading(true);
-    try {
-      const r = await fetch(`${API}/zones/Z01`);
-      const d = await r.json();
-      setZona(d);
-      const rl = await fetch(`${API}/reports/Z01`);
-      const list = await rl.json();
-      setReportes(Array.isArray(list) ? list : []);
-    } catch (e) {
-      setMsg('No se pudo cargar. ¿El servidor está corriendo en :8000?');
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => { cargar(); }, []);
-
-  const reportar = async () => {
-    try {
-      await fetch(`${API}/reports`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          zoneCode: 'Z01',
-          description: 'Contenedor desbordado en calle Heredia, riesgo de dengue',
-          image_url: 'https://ejemplo.cu/foto-santiago.jpg',
-          locations: 'Calle Heredia y San Basilio, Los Hoyos',
-          latitude: 20.0169, longitude: -75.8233, amountGarbage: 5,
-        }),
+  useEffect(() => {
+    fetch(`${API}/zones`)
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("ZONES DATA:", data);
+        
+        // Manejar array o objeto
+        const zones = Array.isArray(data) ? data : [data];
+        const zonaActual = zones[0];
+        
+        console.log("ZONA:", zonaActual);
+        console.log("SCHEDULES:", zonaActual?.schedules);
+        
+        setZona(zonaActual || null);
+        setHorarios(zonaActual?.schedules || []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error:", err);
+        setLoading(false);
       });
-      await cargar();
-      setMsg('✅ Reporte enviado correctamente');
-    } catch (e) {
-      setMsg('❌ Error al enviar el reporte');
-    }
-  };
+  }, []);
 
-  if (loading)
-    return <Box display="flex" justifyContent="center" mt={10}><CircularProgress /></Box>;
-  if (!zona)
-    return <Container style={{ marginTop: 40 }}><Typography color="error">{msg}</Typography></Container>;
+  if (loading) {
+    return (
+      <Box display="flex" justifyContent="center" mt={10}>
+        <CircularProgress style={{ color: '#2d6a4f' }} size={60} />
+      </Box>
+    );
+  }
 
   return (
-    <Container maxWidth="sm" style={{ marginTop: 40, marginBottom: 40 }}>
-      <Typography variant="h4" gutterBottom>♻️ ComunityClean 2.0</Typography>
-      <Typography variant="subtitle1" color="textSecondary" gutterBottom>
-        Consulta ciudadana — sin necesidad de crear cuenta
-      </Typography>
+    <Box>
+      {/* HERO */}
+      <Box className={classes.hero}>
+        <Typography variant="h2" className={classes.heroTitle}>
+          ♻️ CommunityClean 2.0
+        </Typography>
+        <Typography variant="h5" className={classes.heroSubtitle}>
+          Consulta ciudadana — sin necesidad de crear cuenta
+        </Typography>
+      </Box>
 
-      <Card style={{ marginTop: 16 }}>
-        <CardContent>
-          <Typography variant="h6">📍 {zona.name}</Typography>
-          <Typography variant="body2" color="textSecondary">{zona.description}</Typography>
-          <Typography variant="body2" style={{ marginTop: 8 }}>
-            <b>Institución:</b> {zona.institution && zona.institution.name}
-          </Typography>
-
-          <Typography variant="subtitle1" style={{ marginTop: 16 }}>🗓️ Horarios de recogida</Typography>
-          <Table size="small">
-            <TableBody>
-              {zona.schedules && zona.schedules.map((s, i) => (
-                <TableRow key={i}>
-                  <TableCell>{s.dayOfWeek}</TableCell>
-                  <TableCell>⏰ {s.time}</TableCell>
-                  <TableCell><Chip label={s.containerState} size="small" color="primary" /></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          {zona.alerts && zona.alerts.length > 0 && (
-            <Box style={{ background: '#fff0f0', borderLeft: '4px solid #e63946', padding: 12, marginTop: 16, borderRadius: 8 }}>
-              <Typography variant="body2"><b>⚠️ Alerta sanitaria:</b> {zona.alerts[0].message}</Typography>
+      <Container maxWidth="md">
+        {/* CARD DE ZONA */}
+        {zona ? (
+          <Card className={classes.zoneCard}>
+            <Box className={classes.zoneHeader}>
+              <Typography variant="h4" style={{ color: '#1b5e20', fontWeight: 700 }}>
+                📍 {zona.name || 'Zona no especificada'}
+              </Typography>
+              <Typography variant="subtitle1" style={{ color: '#555', marginTop: 8 }}>
+                {zona.description || 'Sin descripción'}
+              </Typography>
+              <Typography variant="body2" style={{ color: '#777', marginTop: 8 }}>
+                Institución: {zona.institution?.name || 'Servicios Comunales'}
+              </Typography>
             </Box>
-          )}
-        </CardContent>
-      </Card>
 
-      <Card style={{ marginTop: 16 }}>
-        <CardContent>
-          <Typography variant="h6">📸 Reportar acumulación (caso Mariela)</Typography>
-          <Typography variant="body2" color="textSecondary">
-            Contenedor desbordado en calle Heredia, Los Hoyos, Santiago de Cuba
-          </Typography>
-          <Button variant="contained" color="primary" onClick={reportar} style={{ marginTop: 12 }}>
-            Reportar con foto y ubicación
-          </Button>
-          {msg && <Typography variant="body2" style={{ marginTop: 12 }}>{msg}</Typography>}
-        </CardContent>
-      </Card>
+            <CardContent>
+              {/* HORARIOS */}
+              <Typography variant="h6" style={{ color: '#1b5e20', fontWeight: 700, marginBottom: 16 }}>
+                📅 Horarios de recogida
+              </Typography>
+              
+              {horarios.length > 0 ? (
+                horarios.map((h, i) => (
+                  <Box key={i} className={classes.scheduleRow}>
+                    <Typography variant="body1" style={{ fontWeight: 600 }}>
+                      {h.dayOfWeek || h.day || 'Día no especificado'}
+                    </Typography>
+                    <Typography variant="body1">🕐 {h.time || '06:00'}</Typography>
+                    <Chip label="NORMAL" className={classes.chipNormal} size="small" />
+                  </Box>
+                ))
+              ) : (
+                <Typography variant="body2" style={{ color: '#999' }}>
+                  No hay horarios disponibles
+                </Typography>
+              )}
 
-      {reportes.length > 0 && (
-        <Card style={{ marginTop: 16 }}>
-          <CardContent>
-            <Typography variant="h6">📋 Reportes de la zona (vista institución)</Typography>
-            {reportes.map((r) => (
-              <Box key={r.id} style={{ borderBottom: '1px solid #eee', padding: '8px 0' }}>
-                <Typography variant="body2"><b>{r.locations && r.locations.split('|')[0]}</b></Typography>
-                <Chip label={r.status} size="small" style={{ marginRight: 8 }} />
-                <Chip label={`📍 ${r.latitude}, ${r.longitude}`} size="small" color="secondary" />
+              {/* ALERTA */}
+              {alertas.length > 0 && (
+                <Box className={classes.alertBox}>
+                  <Typography variant="h6" style={{ color: '#e65100', fontWeight: 700 }}>
+                    ⚠️ Alerta sanitaria
+                  </Typography>
+                  {alertas.map((a, i) => (
+                    <Typography key={i} variant="body1" style={{ marginTop: 8, color: '#333' }}>
+                      {a.description || 'Acumulación de residuos detectada'}
+                    </Typography>
+                  ))}
+                </Box>
+              )}
+
+              {/* REPORTAR */}
+              <Box className={classes.reportSection}>
+                <Typography variant="h5" style={{ color: '#0d47a1', fontWeight: 700, marginBottom: 8 }}>
+                  📸 Reportar acumulación
+                </Typography>
+                <Typography variant="body1" style={{ color: '#555', marginBottom: 24 }}>
+                  Contenedor desbordado en calle Heredia, Los Hoyos, Santiago de Cuba
+                </Typography>
+                <Button variant="contained" className={classes.reportButton}>
+                  REPORTAR CON FOTO Y UBICACIÓN
+                </Button>
               </Box>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-    </Container>
+            </CardContent>
+          </Card>
+        ) : (
+          <Box textAlign="center" py={5}>
+            <Typography variant="h6" style={{ color: '#999' }}>
+              No se pudo cargar la información de la zona
+            </Typography>
+          </Box>
+        )}
+
+        {/* FOOTER */}
+        <Box className={classes.footer}>
+          <Typography variant="body2">
+            © 2026 CommunityClean 2.0 — Proyecto de Ingeniería en Sistemas
+          </Typography>
+          <Typography variant="caption" style={{ color: '#999' }}>
+            Santiago de Cuba, Cuba
+          </Typography>
+        </Box>
+      </Container>
+    </Box>
   );
 }
