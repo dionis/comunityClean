@@ -239,65 +239,52 @@ users.get(
 
 users.put(
   "/api/v1/users/:id",
-  [param("id").exists().withMessage("EL id es requerido").isString()].concat(
-    userRuleNotR
-  ),
   async (req, res) => {
     try {
-      const errors = validationResult(req);
-      if (!errors.isEmpty()) {
-        return res.status(400).json({ errors: errors.array() });
-      }
+      const { name, last_name, email, username, password, ci, phoneNumber, rolNum } = req.body;
 
-      const { name, lastName, email, password, ci, phoneNumber } = req.body;
+      // Parsear rolNum a entero ANTES del mapeo (puede venir como string)
+      const rolNumInt = parseInt(rolNum) || 1;
 
-      if (name !== undefined) {
-        await User.findOneAndUpdate(
-          {
-            _id: req.params.id,
-          },
-          { name: name }
-        );
-      }
-      if (lastName !== undefined) {
-        await User.findOneAndUpdate(
-          {
-            _id: req.params.id,
-          },
-          { lastName: lastName }
-        );
-      }
+      // Convertir rolNum a role enum
+      let role = 'CIUDADANO';
+      if (rolNumInt === 2) role = 'INSTITUCION';
+      if (rolNumInt === 3) role = 'ADMIN';
+
+      const data = {
+        name,
+        last_name,
+        email,
+        username,
+        ci,
+        phoneNumber: parseInt(phoneNumber) || 0,
+        rolNum: rolNumInt,
+        role: role,
+      };
+
       if (password !== undefined) {
         const salt = await bcrypt.genSalt(10);
-        const pass = await bcrypt.hash(password, salt);
-
-        await User.findOneAndUpdate(
-          {
-            _id: req.params.id,
-          },
-          { password: pass }
-        );
-      }
-      if (ci !== undefined) {
-        await User.findOneAndUpdate(
-          {
-            _id: req.params.id,
-          },
-          { ci: ci }
-        );
-      }
-      if (phoneNumber !== undefined) {
-        await User.findOneAndUpdate(
-          {
-            _id: req.params.id,
-          },
-          { phoneNumber: phoneNumber }
-        );
+        const hashedPassword = await bcrypt.hash(password, salt);
+        data.password = hashedPassword;
       }
 
-      res.status(200).json(await User.findById(req.params.id));
+      const userSaved = await prisma.user.update({
+        where: { id: parseInt(req.params.id) },
+        data: data,
+      });
+
+      res.status(200).json({
+        id: userSaved.id,
+        name: userSaved.name,
+        last_name: userSaved.last_name,
+        email: userSaved.email,
+        username: userSaved.username,
+        role: userSaved.role,
+        rolNum: userSaved.rolNum,
+      });
     } catch (error) {
-      res.status(400).json({ message: error });
+      console.log("ERROR ACTUALIZAR USUARIO:", error);
+      res.status(400).json({ error: error.message || "Error al actualizar" });
     }
   }
 );
