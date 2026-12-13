@@ -1,7 +1,31 @@
 import express, { Router } from "express";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../database";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 
-const prisma = new PrismaClient();
+// Configurar multer para subida de fotos
+const uploadDir = path.join(__dirname, "..", "..", "uploads");
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname) || ".jpg";
+    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) cb(null, true);
+    else cb(new Error("Solo se permiten imágenes"), false);
+  },
+});
+
 const mipymes = Router();
 mipymes.use(express.json());
 
@@ -14,7 +38,7 @@ mipymes.get("/api/v1/mipymes", async (req, res) => {
   try {
     const list = await prisma.mIPYME.findMany({
       include: {
-        acepta: true,  // tipos de residuos que acepta
+        acepta: true,
         zona: true,
       },
       orderBy: { createdAt: "desc" },
@@ -34,14 +58,10 @@ mipymes.get("/api/v1/mipymes/:id", async (req, res) => {
       include: {
         acepta: true,
         zona: true,
-        reportes: {
-          orderBy: { createdAt: "desc" },
-        },
+        reportes: { orderBy: { createdAt: "desc" } },
       },
     });
-    if (!mipyme) {
-      return res.status(404).json({ error: "MIPYME no encontrada" });
-    }
+    if (!mipyme) return res.status(404).json({ error: "MIPYME no encontrada" });
     res.status(200).json(mipyme);
   } catch (error) {
     console.error("Error obteniendo MIPYME:", error);
@@ -54,17 +74,28 @@ mipymes.get("/api/v1/mipymes/:id", async (req, res) => {
 // ============================================
 
 // Ciudadano crea reporte de reciclaje (con o sin cuenta)
-mipymes.post("/api/v1/reciclaje", async (req, res) => {
+// Acepta multipart/form-data con campo 'foto' (archivo) + campos de texto
+mipymes.post("/api/v1/reciclaje", upload.single("foto"), async (req, res) => {
   try {
+    // req.file = archivo subido (si hay)
+    // req.body = campos de texto
     const {
       ciudadanoId = null,
-      foto_url,
       ubicacion,
       latitude,
       longitude,
       residuos_detectados,
       mipymeDestinoId,
+      foto_url: bodyFotoUrl, // URL opcional si no sube archivo
     } = req.body;
+
+    // Determinar foto_url: archivo subido > URL en body > null
+    let foto_url = null;
+    if (req.file) {
+      foto_url = `/uploads/${req.file.filename}`;
+    } else if (bodyFotoUrl) {
+      foto_url = bodyFotoUrl;
+    }
 
     // Calcular puntos según tipo de residuo
     let puntos = 0;
@@ -78,13 +109,13 @@ mipymes.post("/api/v1/reciclaje", async (req, res) => {
 
     const reporte = await prisma.reporteReciclaje.create({
       data: {
-        ciudadanoId,
-        foto_url: foto_url || null,
+        ciudadanoId: ciudadanoId ? parseInt(ciudadanoId) : null,
+        foto_url,
         ubicacion: ubicacion || null,
-        latitude: latitude || null,
-        longitude: longitude || null,
+        latitude: latitude ? parseFloat(latitude) : null,
+        longitude: longitude ? parseFloat(longitude) : null,
         residuos_detectados: residuos_detectados || null,
-        mipymeDestinoId: mipymeDestinoId || null,
+        mipymeDestinoId: mipymeDestinoId ? parseInt(mipymeDestinoId) : null,
         puntos_ganados: puntos,
         estado: "pendiente",
       },
@@ -93,21 +124,17 @@ mipymes.post("/api/v1/reciclaje", async (req, res) => {
     // Si tiene ciudadano, actualizar sus puntos
     if (ciudadanoId) {
       await prisma.puntosCiudadano.upsert({
-        where: { ciudadanoId },
-        update: {
-          puntos_acumulados: { increment: puntos },
-        },
-        create: {
-          ciudadanoId,
-          puntos_acumulados: puntos,
-          nivel: "inicial",
-        },
+        where: { ciudadanoId: parseInt(ciudadanoId) },
+        update: { puntos_acumulados: { increment: puntos } },
+        create: { ciudadanoId: parseInt(ciudadanoId), puntos_acumulados: puntos, nivel: "inicial" },
       });
     }
 
     res.status(201).json(reporte);
   } catch (error) {
     console.error("Error creando reporte de reciclaje:", error);
+    // Limpiar archivo subido si hubo error
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     res.status(400).json({ error: "No se pudo crear el reporte de reciclaje" });
   }
 });

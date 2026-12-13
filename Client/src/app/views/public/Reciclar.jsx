@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import {
   Container, Typography, Card, CardContent, Grid, Chip, Box,
   CircularProgress, Button, TextField, Select, MenuItem, FormControl,
-  InputLabel,
+  InputLabel, IconButton,
 } from '@material-ui/core';
+import { Close, PhotoCamera } from '@material-ui/icons';
 
 const API = 'http://localhost:8000/api/v1';
 
@@ -12,11 +13,13 @@ export default function Reciclar() {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [formData, setFormData] = useState({
-    foto_url: '',
+    foto: null,           // File object
+    fotoPreview: null,    // Object URL para preview
     ubicacion: '',
     residuos_detectados: '',
     mipymeDestinoId: '',
   });
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetch(`${API}/mipymes`)
@@ -29,28 +32,68 @@ export default function Reciclar() {
   }, []);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    // Validar tipo y tamaño (5MB)
+    if (!file.type.startsWith('image/')) {
+      setMsg('❌ Solo se permiten imágenes');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMsg('❌ La imagen no debe superar 5 MB');
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+    setFormData({ ...formData, foto: file, fotoPreview: preview });
+    setMsg('');
+  };
+
+  const clearFoto = () => {
+    if (formData.fotoPreview) URL.revokeObjectURL(formData.fotoPreview);
+    setFormData({ ...formData, foto: null, fotoPreview: null });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
+    setMsg('');
+
     try {
+      const formDataToSend = new FormData();
+      if (formData.foto) formDataToSend.append('foto', formData.foto);
+      formDataToSend.append('ubicacion', formData.ubicacion);
+      formDataToSend.append('residuos_detectados', formData.residuos_detectados);
+      if (formData.mipymeDestinoId) formDataToSend.append('mipymeDestinoId', formData.mipymeDestinoId);
+      // Coordenadas fijas Santiago de Cuba
+      formDataToSend.append('latitude', '20.0169');
+      formDataToSend.append('longitude', '-75.8233');
+
       const res = await fetch(`${API}/reciclaje`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          mipymeDestinoId: formData.mipymeDestinoId ? parseInt(formData.mipymeDestinoId) : null,
-          latitude: 20.0169,
-          longitude: -75.8233,
-        }),
+        body: formDataToSend, // NO poner Content-Type, el browser lo hace con boundary
       });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
+
       setMsg(`✅ Reporte creado. Puntos ganados: ${data.puntos_ganados}`);
-      setFormData({ foto_url: '', ubicacion: '', residuos_detectados: '', mipymeDestinoId: '' });
+      setFormData({
+        foto: null,
+        fotoPreview: null,
+        ubicacion: '',
+        residuos_detectados: '',
+        mipymeDestinoId: '',
+      });
     } catch (err) {
       setMsg(`❌ Error: ${err.message}`);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -99,14 +142,56 @@ export default function Reciclar() {
         <CardContent>
           <Typography variant="h6">📸 Reportar reciclaje</Typography>
           <form onSubmit={handleSubmit}>
-            <TextField
-              fullWidth
-              label="URL de la foto (opcional)"
-              name="foto_url"
-              value={formData.foto_url}
-              onChange={handleChange}
-              margin="normal"
-            />
+            {/* Campo de archivo con preview */}
+            <Box mb={2}>
+              <input
+                type="file"
+                accept="image/*"
+                id="foto-input"
+                style={{ display: 'none' }}
+                onChange={handleFileChange}
+              />
+              <label htmlFor="foto-input" style={{ cursor: 'pointer', display: 'block' }}>
+                {formData.fotoPreview ? (
+                  <Box position="relative" style={{ maxWidth: 300, borderRadius: 8, overflow: 'hidden', border: '2px solid #2d6a4f' }}>
+                    <img
+                      src={formData.fotoPreview}
+                      alt="Preview"
+                      style={{ width: '100%', height: 'auto', display: 'block' }}
+                    />
+                    <IconButton
+                      size="small"
+                      onClick={(e) => { e.preventDefault(); clearFoto(); }}
+                      style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.6)', color: 'white' }}
+                    >
+                      <Close fontSize="small" />
+                    </IconButton>
+                  </Box>
+                ) : (
+                  <Box
+                    onClick={() => document.getElementById('foto-input').click()}
+                    style={{
+                      border: '2px dashed #2d6a4f',
+                      borderRadius: 8,
+                      padding: 40,
+                      textAlign: 'center',
+                      cursor: 'pointer',
+                      background: '#f1f8e9',
+                      transition: 'background 0.2s',
+                    }}
+                    onMouseEnter={(e) => e.target.style.background = '#e8f5e9'}
+                    onMouseLeave={(e) => e.target.style.background = '#f1f8e9'}
+                  >
+                    <PhotoCamera style={{ fontSize: 48, color: '#2d6a4f', marginBottom: 16 }} />
+                    <Typography variant="body1" color="textSecondary">
+                      Click o arrastra para subir una foto<br />
+                      <small>(JPG, PNG, máx. 5 MB)</small>
+                    </Typography>
+                  </Box>
+                )}
+              </label>
+            </Box>
+
             <TextField
               fullWidth
               label="Ubicación (ej: Calle Heredia #123)"
@@ -114,6 +199,7 @@ export default function Reciclar() {
               value={formData.ubicacion}
               onChange={handleChange}
               margin="normal"
+              required
             />
             <TextField
               fullWidth
@@ -137,22 +223,30 @@ export default function Reciclar() {
                 ))}
               </Select>
             </FormControl>
-            <Button type="submit" variant="contained" color="primary" style={{ marginTop: 16 }}>
-              Enviar reporte de reciclaje
+            <Button
+              type="submit"
+              variant="contained"
+              color="primary"
+              fullWidth
+              size="large"
+              disabled={submitting}
+              style={{ marginTop: 16 }}
+            >
+              {submitting ? 'Enviando...' : 'Enviar reporte de reciclaje'}
             </Button>
           </form>
           {msg && (
-  <Box style={{
-    marginTop: 16,
-    padding: '12px 16px',
-    borderRadius: 8,
-    background: msg.includes('✅') ? '#d8f3dc' : '#ffe5e5',
-    color: msg.includes('✅') ? '#1b4332' : '#c1121f',
-    borderLeft: `4px solid ${msg.includes('✅') ? '#2d6a4f' : '#e63946'}`,
-  }}>
-    <Typography variant="body2">{msg}</Typography>
-  </Box>
-)}
+            <Box
+              sx={{
+                mt: 2, p: 2, borderRadius: 2,
+                bgcolor: msg.includes('✅') ? '#d8f3dc' : '#ffe5e5',
+                color: msg.includes('✅') ? '#1b4332' : '#c1121f',
+                borderLeft: `4px solid ${msg.includes('✅') ? '#2d6a4f' : '#e63946'}`,
+              }}
+            >
+              <Typography variant="body2">{msg}</Typography>
+            </Box>
+          )}
         </CardContent>
       </Card>
     </Container>

@@ -133,7 +133,6 @@ const JwtRegister = () => {
                                                     variant="outlined" value={values.rolNum} onChange={handleChange}>
                                                     <MenuItem value={1}>Ciudadano</MenuItem>
                                                     <MenuItem value={2}>Institución</MenuItem>
-                                                    <MenuItem value={3}>Administrador</MenuItem>
                                                 </TextField>
                                             </Grid>
                                             <Grid item xs={12}>

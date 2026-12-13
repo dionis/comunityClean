@@ -95,8 +95,8 @@ const JwtLogin = () => {
                                                     checked={values.remember} sx={{ padding: 0 }} />
                                                 <Paragraph>Remember Me</Paragraph>
                                             </FlexBox>
-                                            <NavLink to="/session/forgot-password" style={{ color: theme.palette.primary.main }}>
-                                                Forgot password?
+                                            <NavLink to="/session/forgot-password" style={{ color: theme.palette.primary.main, fontSize: '0.875rem' }}>
+                                                ¿Olvidó su contraseña?
                                             </NavLink>
                                         </FlexBox>
                                         <LoadingButton type="submit" color="primary" loading={loading}

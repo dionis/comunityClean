@@ -4,6 +4,7 @@ import useSettings from 'app/hooks/useSettings';
 import { navigations } from 'app/navigations';
 import { Fragment } from 'react';
 import Scrollbar from 'react-perfect-scrollbar';
+import useAuth from 'app/hooks/useAuth';
 
 const StyledScrollBar = styled(Scrollbar)(() => ({
   paddingLeft: '1rem',
@@ -25,6 +26,22 @@ const SideNavMobile = styled('div')(({ theme }) => ({
 
 const Sidenav = ({ children }) => {
   const { settings, updateSettings } = useSettings();
+  const { user } = useAuth();
+
+  const isAdmin = user?.role === 'ADMIN' || user?.rolNum === 3;
+
+  // Filtrar navegación según el rol
+  const filteredNavigations = navigations.filter(item => {
+    // La sección de Administración solo para admins
+    if (item.label === 'Administración') {
+      return isAdmin;
+    }
+    // Los items con children que sean de admin
+    if (item.children && item.children.some(child => child.path?.startsWith('/admin/'))) {
+      return isAdmin;
+    }
+    return true;
+  });
 
   const updateSidebarMode = (sidebarSettings) => {
     let activeLayoutSettingsName = settings.activeLayout + 'Settings';
@@ -46,7 +63,7 @@ const Sidenav = ({ children }) => {
     <Fragment>
       <StyledScrollBar options={{ suppressScrollX: true }}>
         {children}
-        <MatxVerticalNav items={navigations} />
+        <MatxVerticalNav items={filteredNavigations} />
       </StyledScrollBar>
 
       <SideNavMobile onClick={() => updateSidebarMode({ mode: 'close' })} />

@@ -61,7 +61,13 @@ const Analytics = () => {
                 <Typography variant="body2" color="textSecondary">
                   Gestionar usuarios registrados
                 </Typography>
-                <Button variant="contained" color="primary" fullWidth sx={{ mt: 2 }}>
+                <Button 
+                  variant="contained" 
+                  color="primary" 
+                  fullWidth 
+                  sx={{ mt: 2 }}
+                  onClick={() => navigate('/admin/usuarios')}
+                >
                   Ver usuarios
                 </Button>
               </ServiceCard>
@@ -74,7 +80,13 @@ const Analytics = () => {
                 <Typography variant="body2" color="textSecondary">
                   Gestionar zonas de recogida
                 </Typography>
-                <Button variant="contained" color="primary" fullWidth sx={{ mt: 2 }}>
+                <Button 
+                  variant="contained" 
+                  color="primary" 
+                  fullWidth 
+                  sx={{ mt: 2 }}
+                  onClick={() => navigate('/admin/zonas')}
+                >
                   Ver zonas
                 </Button>
               </ServiceCard>
@@ -87,7 +99,13 @@ const Analytics = () => {
                 <Typography variant="body2" color="textSecondary">
                   Ver todos los reportes
                 </Typography>
-                <Button variant="contained" color="primary" fullWidth sx={{ mt: 2 }}>
+                <Button 
+                  variant="contained" 
+                  color="primary" 
+                  fullWidth 
+                  sx={{ mt: 2 }}
+                  onClick={() => navigate('/admin/reportes')}
+                >
                   Ver reportes
                 </Button>
               </ServiceCard>

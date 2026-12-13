@@ -2,12 +2,11 @@ import express, { Router } from "express";
 // import prisma.request from "../models/request";
 import { requestRule, requestRuleNotR } from "../validation/requests";
 const { validationResult, param } = require("express-validator");
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../database";
 import multer from "multer"
 import fs from "fs"
 import path from "path"
 
-const prisma = new PrismaClient();
 const cRequests = Router();
 cRequests.use(express.json());
 
@@ -41,9 +40,19 @@ cRequests.get("/api/v1/requests/user/:uid", async (req, res) => {
   try {
     const requests = await prisma.request.findMany({
       where: { userId: Number(req.params.uid) },
+      include: {
+        zone: {
+          include: {
+            institution: true,
+          },
+        },
+        user: {
+          select: { id: true, name: true, last_name: true, email: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
     });
-    res.status(200).json(requests)
-
+    res.status(200).json(requests);
   } catch (error) {
     console.log(error);
     res.status(400).json({ message: error });

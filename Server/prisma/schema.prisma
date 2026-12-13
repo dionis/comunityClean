@@ -1,6 +1,3 @@
-// This is your Prisma schema file for ComunityClean 2.0
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,7 +7,173 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// === ENUMS para la versión 2.0 ===
+model User {
+  id                Int                @id @default(autoincrement())
+  name              String?
+  last_name         String?
+  email             String             @unique
+  username          String             @unique
+  password          String
+  ci                String
+  phoneNumber       Int
+  rolNum            Int
+  resetPasswordToken String?
+  resetPasswordExpires DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  institutionId     Int?
+  role              Role               @default(CIUDADANO)
+  zoneId            Int?
+  puntos            PuntosCiudadano?
+  reportesReciclaje ReporteReciclaje[]
+  reports           Request[]
+  institution       Institution?       @relation(fields: [institutionId], references: [id])
+  zone              Zone?              @relation(fields: [zoneId], references: [id])
+  workers           Worker[]
+}
+
+model Request {
+  id            Int          @id @default(autoincrement())
+  userId        Int?
+  amountGarbage Int
+  stat          Boolean      @default(false)
+  image_url     String?
+  locations     String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  aiDetected    Boolean      @default(false)
+  latitude      Float?
+  longitude     Float?
+  priority      Priority     @default(MEDIA)
+  status        ReportStatus @default(PENDIENTE)
+  zoneId        Int
+  user          User?        @relation(fields: [userId], references: [id])
+  zone          Zone         @relation(fields: [zoneId], references: [id])
+}
+
+model Group {
+  gNumber   Int      @unique
+  medium    String
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Worker {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  isBoss    Boolean
+  gNumber   Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Institution {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+  zones     Zone[]
+}
+
+model Zone {
+  id            Int         @id @default(autoincrement())
+  code          String      @unique
+  name          String
+  description   String?
+  institutionId Int
+  latitude      Float?
+  longitude     Float?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  alerts        Alert[]
+  mipymes       MIPYME[]
+  reports       Request[]
+  schedules     Schedule[]
+  users         User[]
+  institution   Institution @relation(fields: [institutionId], references: [id])
+}
+
+model Schedule {
+  id             Int            @id @default(autoincrement())
+  zoneId         Int
+  dayOfWeek      String
+  time           String
+  containerState ContainerState @default(NORMAL)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  zone           Zone           @relation(fields: [zoneId], references: [id])
+}
+
+model Alert {
+  id        Int      @id @default(autoincrement())
+  zoneId    Int
+  message   String
+  type      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  zone      Zone     @relation(fields: [zoneId], references: [id])
+}
+
+model MIPYME {
+  id                  Int                @id @default(autoincrement())
+  nombre              String
+  tipo_negocio        String
+  direccion           String
+  latitude            Float?
+  longitude           Float?
+  zonaId              Int?
+  horario_atencion    String?
+  capacidad_maxima_kg Float?
+  contacto            String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  zona                Zone?              @relation(fields: [zonaId], references: [id])
+  acepta              MipymeResiduo[]
+  reportes            ReporteReciclaje[]
+}
+
+model MipymeResiduo {
+  id            Int      @id @default(autoincrement())
+  mipymeId      Int
+  tipo_residuo  String
+  precio_por_kg Float?
+  acepta        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  mipyme        MIPYME   @relation(fields: [mipymeId], references: [id])
+}
+
+model ReporteReciclaje {
+  id                  Int      @id @default(autoincrement())
+  ciudadanoId         Int?
+  foto_url            String?
+  ubicacion           String?
+  latitude            Float?
+  longitude           Float?
+  residuos_detectados String?
+  mipymeDestinoId     Int?
+  estado              String   @default("pendiente")
+  puntos_ganados      Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  ciudadano           User?    @relation(fields: [ciudadanoId], references: [id])
+  mipymeDestino       MIPYME?  @relation(fields: [mipymeDestinoId], references: [id])
+}
+
+model PuntosCiudadano {
+  id                Int      @id @default(autoincrement())
+  ciudadanoId       Int      @unique
+  puntos_acumulados Int      @default(0)
+  nivel             String   @default("inicial")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  ciudadano         User     @relation(fields: [ciudadanoId], references: [id])
+}
+
 enum Role {
   CIUDADANO
   INSTITUCION
@@ -36,176 +199,4 @@ enum ContainerState {
   LLENO
   DESBORDADO
   SIN_SERVICIO
-}
-
-// === MODELO User (modificado) ===
-model User {
-  id            Int       @id @default(autoincrement())
-  name          String?
-  last_name     String?
-  email         String    @unique
-  username      String    @unique
-  password      String
-  ci            String
-  phoneNumber   Int
-  rolNum        Int
-  role          Role      @default(CIUDADANO)
-  institutionId Int?
-  institution   Institution? @relation(fields: [institutionId], references: [id])
-  zoneId        Int?
-  zone          Zone?     @relation(fields: [zoneId], references: [id])
-  reports       Request[]
-  workers       Worker[]
-  reportesReciclaje ReporteReciclaje[]
-  puntos        PuntosCiudadano?     
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-}
-
-// === MODELO Request (modificado - ahora es "Reporte") ===
-model Request {
-  id            Int          @id @default(autoincrement())
-  user          User?         @relation(fields: [userId], references: [id])
-  userId        Int?
-  amountGarbage Int
-  stat          Boolean      @default(false)
-  image_url     String?
-  locations     String?
-  zoneId        Int
-  zone          Zone         @relation(fields: [zoneId], references: [id])
-  status        ReportStatus @default(PENDIENTE)
-  priority      Priority     @default(MEDIA)
-  latitude      Float?
-  longitude     Float?
-  aiDetected    Boolean      @default(false)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-}
-
-// === MODELO Group (mantener) ===
-model Group {
-  gNumber   Int      @unique
-  medium    String
-  quantity  Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-// === MODELO Worker (mantener) ===
-model Worker {
-  id        Int      @id @default(autoincrement())
-  user      User     @relation(fields: [userId], references: [id])
-  userId    Int
-  isBoss    Boolean
-  gNumber   Int?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-// === MODELOS NUEVOS para la versión 2.0 ===
-
-model Institution {
-  id        Int      @id @default(autoincrement())
-  name      String
-  type      String   // "Servicios Comunales" | "Poder Popular" | "CDR"
-  users     User[]
-  zones     Zone[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Zone {
-  id            Int      @id @default(autoincrement())
-  code          String   @unique
-  name          String
-  description   String?
-  institutionId Int
-  institution   Institution @relation(fields: [institutionId], references: [id])
-  schedules     Schedule[]
-  reports       Request[]
-  alerts        Alert[]
-  users         User[]
-  mipymes       MIPYME[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-}
-
-model Schedule {
-  id             Int            @id @default(autoincrement())
-  zoneId         Int
-  zone           Zone           @relation(fields: [zoneId], references: [id])
-  dayOfWeek      String         // "Lunes", "Martes", "Miércoles"...
-  time           String         // "07:30"
-  containerState ContainerState @default(NORMAL)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-}
-
-model Alert {
-  id        Int      @id @default(autoincrement())
-  zoneId    Int
-  zone      Zone     @relation(fields: [zoneId], references: [id])
-  message   String
-  type      String   // "sanitario" | "cambio_horario" | "urgente"
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-// ============================================
-// MÓDULO ECORUTA - Residuos Valorizables
-// ============================================
-
-model MIPYME {
-  id                 Int                @id @default(autoincrement())
-  nombre             String
-  tipo_negocio       String             // "recicladora" | "acopio" | "compra"
-  direccion          String
-  latitude           Float?
-  longitude          Float?
-  zonaId             Int?
-  zona               Zone?              @relation(fields: [zonaId], references: [id])
-  horario_atencion   String?
-  capacidad_maxima_kg Float?
-  contacto           String?
-  acepta             MipymeResiduo[]
-  reportes           ReporteReciclaje[]
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-}
-
-model MipymeResiduo {
-  id             Int      @id @default(autoincrement())
-  mipymeId       Int
-  mipyme         MIPYME   @relation(fields: [mipymeId], references: [id])
-  tipo_residuo   String   // "plastico" | "vidrio" | "metal" | "carton" | "aluminio"
-  precio_por_kg  Float?
-  acepta         Boolean  @default(true)
-  createdAt      DateTime @default(now())
-}
-
-model ReporteReciclaje {
-  id                   Int       @id @default(autoincrement())
-  ciudadanoId          Int?
-  ciudadano            User?     @relation(fields: [ciudadanoId], references: [id])
-  foto_url             String?
-  ubicacion            String?
-  latitude             Float?
-  longitude            Float?
-  residuos_detectados  String?
-  mipymeDestinoId      Int?
-  mipymeDestino        MIPYME?   @relation(fields: [mipymeDestinoId], references: [id])
-  estado               String    @default("pendiente")
-  puntos_ganados       Int       @default(0)
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-}
-
-model PuntosCiudadano {
-  id                 Int      @id @default(autoincrement())
-  ciudadanoId        Int      @unique
-  ciudadano          User     @relation(fields: [ciudadanoId], references: [id])
-  puntos_acumulados  Int      @default(0)
-  nivel              String   @default("inicial")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
 }
