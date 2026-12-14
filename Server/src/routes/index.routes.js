@@ -11,6 +11,8 @@ import zones from "./zone.routes";
 import reports from "./report.routes";
 import mipymes from "./mipyme.routes";
 import ia from "./ia.routes";
+import predictions from "./prediction.routes";
+import naturalQuery from "./naturalquery.routes";
 
 const router = Router();
 router.use(cRequests);
@@ -25,5 +27,7 @@ router.use(zones);
 router.use(reports);
 router.use(mipymes);
 router.use(ia);
+router.use(predictions);
+router.use(naturalQuery);
 
 export default router;

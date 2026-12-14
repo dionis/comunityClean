@@ -216,7 +216,7 @@ const formatSchedules = (schedules) => {
     };
     return `${day} ${time} - ${stateLabels[state] || state}`;
   }).join('<br/>');
-};
+}
 
 export default function ZonaConsulta() {
   const classes = useStyles();
